@@ -1,0 +1,35 @@
+# Compiled binaries & executables
+aito
+*.exe
+*.out
+
+# Compiled static/shared libraries & object files
+*.a
+*.so
+*.dylib
+*.dll
+*.o
+*.obj
+*.rlib
+
+# Rust / Cargo build artifacts
+target/
+Cargo.lock
+
+# Build directories
+build/
+dist/
+cmake-build-*/
+
+# Generated AITE runtime & library configs
+aite-libraries.conf
+*.conf.bak
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
