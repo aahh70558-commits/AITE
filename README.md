@@ -1,108 +1,110 @@
-# AITO
+# AITE — AITEngine
 
-**AITO** is a work-in-progress compatibility project aiming to make software from different platforms and environments easier to identify, manage, and eventually run through a unified interface.
+**AITE (AITEngine)** is an early-stage, open-source project building toward a reusable, cross-platform compatibility engine.
 
-Its long-term ambition is to become a **universal compatibility layer**.
+Its long-term ambition is a **universal compatibility layer**: a common foundation for identifying software, discovering runtimes and libraries, and eventually helping software work across different operating-system environments.
 
-> **Project status:** Early development. AITO's architecture and capabilities are still being developed. Features described as planned or in progress are not necessarily implemented yet.
+> **Status: Early prototype (v0.5-era development).** The repository contains initial C++ and Rust components, but the engine is not yet a complete, integrated, or production-ready compatibility layer. Some behavior is experimental, environment-dependent, or still being designed.
 
-## Project overview
+## AITE and AITO
 
-AITO is intended to have two main parts:
+The project has two related names:
 
-- **AITO** — the user-facing application, planned to provide a graphical interface for everyday users as well as a command-line interface.
-- **AITEngine (AITE)** — the underlying engine, intended to be usable independently by other developers and projects.
+- **AITE — AITEngine:** the underlying engine. It is intended to be reusable independently by other applications and developers.
+- **AITO:** the planned user-facing application, which may provide a graphical interface and a command-line interface built on top of AITE.
 
-The goal is to keep the engine reusable rather than making it inseparable from the AITO interface.
+This repository is for **AITE**, the engine.
 
-## Goals
+## Current goals
 
-- Identify files and executable formats from different operating-system environments.
-- Detect relevant compatibility tools and runtime environments.
-- Build a foundation for managing compatibility components and libraries.
-- Provide a consistent interface for users and developers.
-- Work toward broader cross-platform software compatibility.
+AITE is being developed toward the following capabilities:
 
-These are project goals, not a claim that every capability is currently available.
+- Identify file types and executable formats.
+- Discover compatibility runtimes and relevant environment components.
+- Find installed libraries and record them in a machine-readable configuration.
+- Provide a consistent API that other software can use.
+- Eventually support launching or adapting software across different environments.
+
+These are development goals, not a claim that every format, runtime, or platform is already supported.
+
+## Repository contents
+
+The current repository is intentionally small and its structure may change as the engine develops.
+
+| File | Current role |
+|---|---|
+| `aite.hpp` | Shared declarations, file categories, runtime information, and engine-facing interfaces. |
+| `file_ext.cpp` | File identification using file signatures (where implemented) and extension-based fallback. |
+| `runtime_scanner.cpp` | Searches for known runtime/environment markers and collects discovery results. |
+| `executor.cpp` | Prototype execution/launch logic for selected file categories and available compatibility tools. |
+| `lib_manager.rs` | Rust library-discovery and configuration component; scans selected locations and writes `aite-libraries.conf`. |
+| `README.md` | Project documentation. |
+| `LICENSE` | MIT license. |
+| `.gitignore` | Ignores generated files and common build/editor artifacts. |
+
+### Component overview
+
+**File identification**
+
+The C++ file detector combines format/signature checks with extension-based classification. This helps avoid relying on a filename extension alone, although detection coverage is still limited and will need more tests.
+
+**Runtime discovery**
+
+The runtime scanner currently looks for marker directories associated with environments such as Wine, Darling, Android, and an AITE-specific Linux marker. Discovery is only an indication that a marker was found; it does not prove that a runtime is correctly installed or usable.
+
+**Library discovery**
+
+The Rust module searches selected environment and system locations for library files, classifies common library extensions, and writes a tab-delimited `aite-libraries.conf` file. Its search coverage, configuration format, and integration with the C++ engine are still evolving.
+
+**Execution prototype**
+
+The executor contains initial launch paths for selected categories, using locally available tools where applicable. Actual launch success depends on the host operating system, installed runtimes, file format, and configuration. This prototype should not be treated as a secure sandbox.
 
 ## Technology
 
-AITO/AITE currently use **C++ and Rust**.
+- **C++** — core interfaces, file identification, runtime discovery, and execution prototype.
+- **Rust** — library discovery and configuration work.
 
-The implementation is evolving, so the final division of responsibilities between the languages and the overall module architecture have not yet been finalized.
+The language boundary and integration approach are still being refined. The shared header currently exposes engine declarations and C-compatible entry points intended to help connect components across the language boundary.
 
-## Current development
+## Development status
 
-The following components have been part of the development work:
+AITE is under active development. The current priority is to turn the separate prototype components into a reproducible, tested engine.
 
-| Component | Purpose |
-|---|---|
-| `file_ext.cpp` | File identification, including format/signature checks and extension-based fallback. |
-| `runtime_scanner.cpp` | Scanning for compatibility runtimes and environment markers. |
-| Rust library configuration module (planned) | A proposed module to inspect environment libraries and produce a library list/configuration. Its final design is not yet settled. |
+Important work still ahead includes:
 
-The runtime-scanning work has considered environments and tools such as Wine, Darling, Android, and AITE-specific Linux module markers. Detection does not by itself mean that AITO can run software from those environments yet.
+- Establishing a documented build system and dependency setup.
+- Integrating the C++ and Rust components into one build.
+- Defining stable public APIs and configuration formats.
+- Improving runtime and library discovery accuracy and performance.
+- Replacing fragile process-launching approaches with safer argument-based process APIs.
+- Adding automated tests and platform-specific validation.
+- Clearly documenting supported platforms, formats, and runtime requirements.
 
-## Planned direction
+## Building and usage
 
-AITO is being designed toward a larger compatibility system. Potential areas of development include:
+**A complete, verified build procedure is not available yet.** The repository does not currently provide a finalized build configuration and dependency setup, so build commands may change as integration work progresses.
 
-- More file-format and executable detection.
-- Runtime and dependency discovery.
-- Library and environment configuration.
-- Execution and compatibility management.
-- Translation and adaptation between supported formats or environments.
-- A developer-facing engine API.
-
-The exact scope and implementation of these features may change as development progresses.
-
-## Project structure
-
-The source tree is still evolving. A possible organization is:
-
-```text
-AITO/
-├── README.md
-├── LICENSE
-├── include/
-│   └── aitengine/
-├── src/
-│   ├── file_ext.cpp
-│   ├── runtime_scanner.cpp
-│   ├── execution/
-│   └── translation/
-└── tests/
-```
-
-This is an illustrative layout, not a guarantee that every directory or file already exists.
-
-## Building
-
-Build instructions are not included yet because the build system, dependencies, and project structure are still being established.
-
-Once those are finalized, this section should document:
-
-1. Required compilers and toolchains.
-2. Required dependencies.
-3. Configuration and build commands.
-4. How to run AITO and use AITE independently.
-
-## Usage
-
-Usage examples will be added as the command-line interface, graphical interface, and engine API take shape.
+Usage documentation and examples will be added once the engine's build and public interfaces are stable enough to demonstrate reliably.
 
 ## Contributing
 
-AITO and AITEngine are intended to be open to developer contributions. Contribution guidelines, coding conventions, and the development workflow will be documented as the project matures.
+Contributions, testing, bug reports, and design discussions are welcome.
 
-Please make it clear in contributions and documentation whether a feature is implemented, experimental, or only proposed.
+When proposing or documenting a feature, please distinguish clearly between:
+
+- **Implemented** — present in the repository.
+- **Experimental** — present, but incomplete or not reliably validated.
+- **Planned** — a future goal that is not implemented yet.
+
+Please discuss substantial architectural changes before building on top of an interface that may still change.
 
 ## License
 
-AITO and AITEngine are licensed under the **MIT License**. See the [`LICENSE`](LICENSE) file for the full license text.
+AITE is licensed under the **MIT License**. See [`LICENSE`](LICENSE) for the full license text.
 
-## Project ambition
+## Long-term ambition
 
-AITO is an ambitious, long-term project. The immediate work is to build reliable foundations for file identification, runtime discovery, and library configuration, then expand toward the broader goal:
+AITE is starting with practical foundations: file identification, runtime discovery, library discovery, and execution experiments. The larger goal is to grow those foundations into a reusable compatibility engine.
 
-**One compatibility layer. Many software environments.**
+**One engine. Many software environments.**
