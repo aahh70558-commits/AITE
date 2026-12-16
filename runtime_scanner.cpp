@@ -1,8 +1,7 @@
-//usr/bin/env g++ -std=c++17 -O2 "$0" -o /tmp/aite_check && exec /tmp/aite_check "$@"
+#include "aite.hpp"
 
 #include <cstdlib>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -11,14 +10,6 @@
 namespace fs = std::filesystem;
 
 namespace aite::runtime {
-
-struct RuntimeInfo {
-    std::string folder_name;
-    std::string engine_name;
-    std::string install_hint;
-    fs::path found_path;
-    bool found = false;
-};
 
 // Virtual/system directories to skip so the scan stays fast and avoids permission loops
 bool should_skip_dir(const fs::path& p) {
@@ -43,7 +34,7 @@ std::vector<RuntimeInfo> scan_runtimes() {
 
     size_t remaining = runtimes.size();
 
-    // 1. Fast-path check in $HOME first (where .wine, .darling, .android usually live)
+    // Fast-path check in $HOME first (where .wine, .darling, .android usually live)
     std::vector<fs::path> search_roots;
     if (const char* home = std::getenv("HOME"); home != nullptr) {
         search_roots.emplace_back(home);
@@ -96,41 +87,3 @@ std::vector<RuntimeInfo> scan_runtimes() {
 }
 
 } // namespace aite::runtime
-
-int main() {
-    std::cout << "[AITE] Scanning system for runtime environments...\n\n";
-
-    auto results = aite::runtime::scan_runtimes();
-    bool any_missing = false;
-
-    for (const auto& rt : results) {
-        if (rt.found) {
-            std::cout << "[OK]      " << rt.folder_name
-                      << " (" << rt.engine_name << ") -> "
-                      << rt.found_path.string() << '\n';
-        } else {
-            any_missing = true;
-            std::cout << "[MISSING] " << rt.folder_name
-                      << " (" << rt.engine_name << ")\n"
-                      << "          Get it here: " << rt.install_hint << '\n';
-        }
-    }
-
-    if (!any_missing) {
-        std::cout << "\n[AITE] All runtime modules detected and ready.\n";
-    }
-
-    return any_missing ? 1 : 0;
-}
-extern "C" {
-
-    int aite_detect_file_type(const char* raw_path) {
-        if (!raw_path) {
-            return static_cast<int>(aite::files::FileCategory::Unknown);
-        }
-        return static_cast<int>(
-            aite::files::detect_file_type(std::filesystem::path(raw_path))
-        );
-    }
-
-}
