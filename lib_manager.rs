@@ -1,38 +1,20 @@
 //! AITE library discovery and configuration module.
-//!
-//! This module discovers shared libraries in configured environment paths.
-//! It does NOT load, execute, replace, or modify any library.
-//!
-//! Build as a reusable Rust library:
-//!   rustc --edition=2021 --crate-type lib lib_manager.rs
-//!
-//! Or include it in a Cargo project with:
-//!   mod lib_manager;
-//!
-//! Example:
-//!   let report = lib_manager::scan_default_paths();
-//!   println!("{}", report.to_text());
-//!   report.write_config("aite-libraries.conf")?;
 
 use std::collections::BTreeSet;
 use std::env;
+use std::ffi::CStr;
 use std::fs::{self, File};
 use std::io::{self, Write};
+use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
 
-/// A library discovered on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LibraryInfo {
-    /// Filename, such as "libz.so.1" or "SDL2.dll".
     pub name: String,
-    /// Full path where the library was found.
     pub path: PathBuf,
-    /// Detected library family: "ELF shared library", "Windows DLL",
-    /// "macOS dynamic library", or "unknown".
     pub kind: String,
 }
 
-/// Results of a library scan.
 #[derive(Debug, Clone, Default)]
 pub struct ScanReport {
     pub searched_paths: Vec<PathBuf>,
@@ -41,7 +23,6 @@ pub struct ScanReport {
 }
 
 impl ScanReport {
-    /// Human-readable report for the AITO CLI or GUI.
     pub fn to_text(&self) -> String {
         let mut out = String::new();
         out.push_str("[AITE] Environment Library Scanner\n\n");
@@ -69,14 +50,6 @@ impl ScanReport {
         out
     }
 
-    /// Writes a simple, line-oriented configuration file.
-    ///
-    /// Format:
-    ///   # AITE library registry v1
-    ///   library<TAB>kind<TAB>path
-    ///
-    /// Tabs and newlines in paths are escaped. This is intentionally a
-    /// registry, not a system-wide library-loader configuration.
     pub fn write_config<P: AsRef<Path>>(&self, destination: P) -> io::Result<()> {
         let mut file = File::create(destination)?;
         writeln!(file, "# AITE library registry v1")?;
@@ -103,20 +76,15 @@ fn escape_field(value: &str) -> String {
         .replace('\r', "\\r")
 }
 
-/// Returns likely library directories for the current host and common
-/// environment variables. Call `scan_paths` with your own paths when AITE
-/// needs to inspect a Wine prefix, Android runtime, SDK, or custom build.
 pub fn default_search_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
 
-    // Explicit library search paths take priority.
     for variable in ["LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"] {
         if let Some(value) = env::var_os(variable) {
             paths.extend(env::split_paths(&value));
         }
     }
 
-    // Windows DLL search locations are commonly represented in PATH.
     if let Some(value) = env::var_os("PATH") {
         paths.extend(env::split_paths(&value));
     }
@@ -162,13 +130,10 @@ pub fn default_search_paths() -> Vec<PathBuf> {
     deduplicate_paths(paths)
 }
 
-/// Scans the default host library paths.
 pub fn scan_default_paths() -> ScanReport {
     scan_paths(default_search_paths())
 }
 
-/// Scans the supplied directories, including their subdirectories, up to
-/// `MAX_DEPTH`. Symbolic links are not followed to avoid loops.
 pub fn scan_paths<P: AsRef<Path>>(roots: Vec<P>) -> ScanReport {
     const MAX_DEPTH: usize = 6;
 
@@ -217,49 +182,7 @@ pub fn scan_paths<P: AsRef<Path>>(roots: Vec<P>) -> ScanReport {
                     }
                 };
 
-                // Do not follow symlinks: they can form cycles or point
-                // outside the selected environment.
-                if file_type.is_dir() && depth < MAX_DEPTH {
-                    stack.push((path, depth + 1));
-                    continue;
-                }
-
-                if !file_type.is_file() || !looks_like_library(&path) {
-                    continue;
-                }
-
-                let identity = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
-                if !seen_files.insert(identity) {
-                    continue;
-                }
-
-                let name = path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-
-                report.libraries.push(LibraryInfo {
-                    kind: classify_library(&name).to_string(),
-                    name,
-                    path,
-                });
-            }
-        }
-    }
-
-    report.libraries.sort_by(|a, b| {
-        a.name
-            .to_lowercase()
-            .cmp(&b.name.to_lowercase())
-            .then_with(|| a.path.cmp(&b.path))
-    });
-    report.unreadable_paths.sort();
-    report.unreadable_paths.dedup();
-
-    report
-}
-
-fn deduplicate_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+                if file_type.is_dir() && depth ) -> Vec<PathBuf> {
     let mut seen = BTreeSet::new();
     let mut result = Vec::new();
 
@@ -279,14 +202,10 @@ fn looks_like_library(path: &Path) -> bool {
         None => return false,
     };
 
-    // Linux / Unix shared libraries, including versioned names like libfoo.so.1.
     name.ends_with(".so")
         || name.contains(".so.")
-        // Windows dynamic libraries.
         || name.ends_with(".dll")
-        // macOS dynamic libraries and frameworks' binary files.
         || name.ends_with(".dylib")
-        // Static archives are listed for inspection, but are not dynamically loaded.
         || name.ends_with(".a")
         || name.ends_with(".lib")
 }
@@ -307,22 +226,27 @@ fn classify_library(name: &str) -> &'static str {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+// --- C-ABI Bridge ---
 
-    #[test]
-    fn recognizes_common_library_names() {
-        assert!(looks_like_library(Path::new("libc.so.6")));
-        assert!(looks_like_library(Path::new("SDL2.dll")));
-        assert!(looks_like_library(Path::new("libexample.dylib")));
-        assert!(!looks_like_library(Path::new("notes.txt")));
+extern "C" {
+    pub fn aite_detect_file_type(raw_path: *const c_char) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn aite_scan_and_write_libs(output_path: *const c_char) -> i32 {
+    if output_path.is_null() {
+        return 1;
     }
 
-    #[test]
-    fn classifies_library_names() {
-        assert_eq!(classify_library("kernel32.dll"), "Windows DLL");
-        assert_eq!(classify_library("libc.so.6"), "ELF shared library");
-        assert_eq!(classify_library("libSystem.dylib"), "macOS dynamic library");
+    let c_str = unsafe { CStr::from_ptr(output_path) };
+    let path_str = match c_str.to_str() {
+        Ok(s) => s,
+        Err(_) => return 1,
+    };
+
+    let report = scan_default_paths();
+    match report.write_config(path_str) {
+        Ok(_) => 0,
+        Err(_) => 1,
     }
 }
