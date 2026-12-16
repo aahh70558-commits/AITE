@@ -39,6 +39,12 @@ std::vector<RuntimeInfo> scan_runtimes();
 
 } // namespace aite::runtime
 
+namespace aite::exec {
+
+int launch_target(const std::filesystem::path& target_path);
+
+} // namespace aite::exec
+
 // C-ABI bridge between C++ and Rust
 extern "C" {
     int aite_detect_file_type(const char* raw_path);
