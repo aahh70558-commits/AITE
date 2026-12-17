@@ -84,7 +84,14 @@ int run_backend(const std::string& backend, const std::vector<std::string>& args
     close(output_pipe[0]);
 
     int status = 0;
-    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+    pid_t waited;
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited < 0) {
+        aite::logging::log_message("ERROR", "Could not collect backend process status.");
+        return 1;
+    }
     if (WIFEXITED(status)) return WEXITSTATUS(status);
     if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
     return 1;
