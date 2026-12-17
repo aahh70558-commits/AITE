@@ -126,25 +126,3 @@ extern "C" int aite_detect_file_type(const char* raw_path) {
     return static_cast<int>(aite::files::detect_file_type(std::filesystem::path(raw_path)));
 }
 
-int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        std::cerr << "Usage: " << argv[0] << " <path-to-target-file>\n";
-        return 1;
-    }
-    std::filesystem::path target_path(argv[1]);
-    if (!std::filesystem::exists(target_path)) {
-        std::cerr << "[ERROR] Target path does not exist: " << target_path << "\n";
-        return 1;
-    }
-    auto category = aite::files::detect_file_type(target_path);
-    std::cout << "[AITE] Target:   " << target_path.string() << "\n";
-    std::cout << "[AITE] Detected: " << aite::files::category_to_string(category) << "\n\n";
-
-    const char* config_file = "aite-libraries.conf";
-    if (aite_scan_and_write_libs(config_file) == 0) {
-        std::cout << "[AITE] Library registry updated (" << config_file << ")\n";
-    } else {
-        std::cerr << "[WARN] Could not write library registry.\n";
-    }
-    return aite::exec::launch_target(target_path);
-}
