@@ -4,7 +4,20 @@
 
 Its long-term ambition is a **universal compatibility layer**: a common foundation for identifying software, discovering runtimes and libraries, and eventually helping software work across different operating-system environments.
 
-> **Status: Early prototype (v0.5-era development).** The repository contains initial C++ and Rust components, but the engine is not yet a complete, integrated, or production-ready compatibility layer. Some behavior is experimental, environment-dependent, or still being designed.
+> **Status: Early prototype (v0.5.1).** AITE is not yet a complete, integrated, or production-ready compatibility layer. Its components and platform support are still evolving.
+
+## Roadmap
+
+AITE's development is planned around the following platform targets. The order reflects the project's current priorities and the relative complexity of building compatibility and execution support for each environment.
+
+| Platform | Status | Notes |
+|---|---|---|
+| **Windows** | Current target | The v0.5.1 prototype can run Windows PE executables. |
+| **Android** | **In development** | Active development is underway to bring Android execution support into AITE. |
+| **macOS** | Planned | A more advanced compatibility target, with significant OS-specific work ahead. |
+| **Linux** | Planned | A more advanced compatibility target, with significant OS-specific work ahead. |
+
+The roadmap describes development direction, not a promise that every application or executable format will work. Compatibility will depend on the target OS, runtime, libraries, and application requirements.
 
 ## AITE and AITO
 
@@ -58,7 +71,7 @@ The Rust module searches selected environment and system locations for library f
 
 **Execution prototype**
 
-The executor contains initial launch paths for selected categories, using locally available tools where applicable. Actual launch success depends on the host operating system, installed runtimes, file format, and configuration. This prototype should not be treated as a secure sandbox.
+The executor contains initial launch paths for selected categories, using locally available tools where applicable. As of **v0.5.1**, AITE can run Windows PE executables. Actual launch success and compatibility depend on the host operating system, installed runtimes, file format, and configuration. This prototype should not be treated as a secure sandbox.
 
 ## Technology
 
@@ -102,9 +115,5 @@ Please discuss substantial architectural changes before building on top of an in
 ## License
 
 AITE is licensed under the **MIT License**. See [`LICENSE`](LICENSE) for the full license text.
-
-## Long-term ambition
-
-AITE is starting with practical foundations: file identification, runtime discovery, library discovery, and execution experiments. The larger goal is to grow those foundations into a reusable compatibility engine.
 
 **One engine. Many software environments.**
